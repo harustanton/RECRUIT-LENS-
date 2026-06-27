@@ -1,0 +1,1265 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+#loginScreen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; background: #141720;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.login-box {
+  background: #1e2335; border: 1px solid #364060;
+  border-radius: 20px; padding: 48px 44px;
+  width: 360px; max-width: calc(100vw - 40px);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+}
+.login-logo {
+  width: 56px; height: 56px; border-radius: 14px;
+  background: linear-gradient(135deg, #6ba3ff 0%, #9b7fff 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 20px;
+  box-shadow: 0 8px 24px rgba(107,163,255,0.3);
+  color: #fff;
+}
+.login-title {
+  font-size: 24px; font-weight: 700; color: #f0f2ff;
+  margin-bottom: 4px; text-align: center;
+  letter-spacing: 3px; font-family: 'DM Mono', monospace;
+  background: linear-gradient(135deg, #6ba3ff 0%, #9b7fff 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.login-sub {
+  font-size: 11px; color: #9eabcc; margin-bottom: 32px; text-align: center;
+  letter-spacing: 1px;
+}
+.login-field { width: 100%; margin-bottom: 12px; }
+.login-field label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: #9eabcc; margin-bottom: 6px; letter-spacing: 0.4px;
+}
+.login-field input {
+  width: 100%; font-size: 14px; padding: 11px 14px;
+  border: 1px solid #364060; border-radius: 10px;
+  background: #252c42; color: #f0f2ff;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-field input:focus {
+  outline: none; border-color: #6ba3ff;
+  box-shadow: 0 0 0 3px rgba(107,163,255,0.18);
+}
+.login-field input::placeholder { color: #9eabcc; }
+.login-btn {
+  width: 100%; margin-top: 8px; padding: 12px;
+  background: linear-gradient(135deg, #6ba3ff 0%, #9b7fff 100%);
+  color: #fff; font-size: 14px; font-weight: 700;
+  border: none; border-radius: 10px; cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: opacity .15s, transform .1s;
+  box-shadow: 0 4px 16px rgba(107,163,255,0.3);
+}
+.login-btn:hover { opacity: 0.9; }
+.login-btn:active { transform: scale(0.98); }
+.login-error {
+  font-size: 12px; color: #ff8a8a; margin-top: 10px;
+  text-align: center; min-height: 18px;
+}
+.login-footer {
+  font-size: 11px; color: #364060; margin-top: 28px; text-align: center;
+}
+</style>
+
+<!-- ログイン画面 -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo"><i class="ti ti-users"></i></div>
+    <div class="login-title">RECRUIT LENS</div>
+    <div class="login-sub">利用媒体応募数管理表</div>
+    <div class="login-field">
+      <label>PASSWORD</label>
+      <input type="password" id="pwInput" placeholder="パスワードを入力"
+        onkeydown="if(event.key==='Enter')tryLogin()" autocomplete="current-password" />
+    </div>
+    <button class="login-btn" onclick="tryLogin()">ログイン</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-footer">© CoreSense Inc.</div>
+  </div>
+</div>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:        #141720;
+  --surface:   #1e2335;
+  --surface2:  #252c42;
+  --border:    #364060;
+  --accent:    #6ba3ff;
+  --accent2:   #9b7fff;
+  --text:      #f0f2ff;
+  --muted:     #9eabcc;
+  --green:     #4eeaaa;
+  --yellow:    #ffd060;
+  --red:       #ff8a8a;
+  --teal:      #44e8d4;
+  --orange:    #ffaa5c;
+  --font-sans: 'Noto Sans JP', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── ラッパー ── */
+.wrap {
+  padding: 1.5rem 2.5rem 3rem; position: relative;
+  background: var(--bg); min-height: 100vh;
+  color: var(--text); font-family: var(--font-sans);
+  max-width: 1600px; margin: 0 auto;
+}
+
+/* ── ヘッダー ── */
+.header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;
+}
+.title-block { display: flex; flex-direction: column; gap: 6px; }
+.main-title {
+  font-size: 20px; font-weight: 700; letter-spacing: 2px;
+  color: var(--text); display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono);
+}
+.company-tag { font-size: 16px; font-weight: 500; color: var(--accent); }
+
+/* 社名入力（常時表示） */
+#companyNameInput {
+  font-size: 12px; font-weight: 400; padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text); font-family: var(--font-sans);
+  width: 200px; display: block;
+  transition: border-color .15s;
+}
+#companyNameInput:focus { outline: none; border-color: var(--accent); }
+#companyNameInput::placeholder { color: var(--muted); }
+
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ── ボタン共通 ── */
+button {
+  font-size: 13px; padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text); cursor: pointer;
+  font-family: var(--font-sans); font-weight: 500;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: all .15s;
+}
+button:hover { background: var(--border); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { background: #3a7ae0; border-color: #3a7ae0; }
+button.danger { color: #ff9999; border-color: transparent; background: transparent; padding: 5px 9px; border-radius: 7px; }
+button.danger:hover { background: rgba(255,138,138,0.15); border-color: var(--red); color: var(--red); }
+
+/* ── 総応募期間バー ── */
+.period-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px; margin-bottom: 1rem;
+}
+.period-bar-label {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  min-width: 90px;
+}
+.period-bar-inputs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.period-bar-inputs input[type="date"] {
+  font-size: 12px; padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text); font-family: var(--font-sans);
+  cursor: pointer; transition: border-color .15s;
+}
+.period-bar-inputs input[type="date"]:focus { outline: none; border-color: var(--accent); }
+.period-clear-btn {
+  font-size: 11px; padding: 4px 10px;
+  color: var(--muted); border-color: var(--border);
+  background: var(--surface2);
+}
+.period-bar-display {
+  font-size: 12px; color: var(--accent); font-weight: 600;
+  font-family: var(--font-mono); margin-left: auto;
+}
+.date-sep { font-size: 11px; color: var(--muted); margin: 0 4px; }
+
+/* ── メトリクス ── */
+.metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px; margin-bottom: 1.25rem;
+}
+.metric {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; position: relative; overflow: hidden;
+}
+.metric::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.metric:nth-child(1)::before { background: var(--accent); }
+.metric:nth-child(2)::before { background: var(--yellow); }
+.metric:nth-child(3)::before { background: var(--green); }
+.metric:nth-child(4)::before { background: var(--red); }
+.metric:nth-child(5)::before { background: var(--teal); }
+.metric:nth-child(6)::before { background: var(--accent2); }
+.metric-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600; letter-spacing: 0.3px; }
+.metric-value { font-size: 28px; font-weight: 700; font-family: var(--font-mono); line-height: 1; color: #f4f8ff; }
+.metric-sub { font-size: 11px; color: #8fa0c8; margin-top: 4px; }
+
+/* ── チャート ── */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px;
+}
+.chart-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.leg-box { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* ── テーブルセクション ── */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin: 1.25rem 0 0.6rem; }
+.section-label { font-size: 13px; font-weight: 600; color: var(--text); }
+.table-container {
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+.table-scroll {
+  overflow-x: auto; overflow-y: auto; max-height: 560px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.table-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+.table-scroll::-webkit-scrollbar-track { background: var(--surface2); }
+.table-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.table-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  font-size: 11px; font-weight: 700; color: #c8d4f0;
+  text-align: left; padding: 10px 12px;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  background: var(--surface2);
+  position: sticky; top: 0; z-index: 2;
+  letter-spacing: 0.3px;
+}
+thead th.num { text-align: right; }
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(107,163,255,0.06); }
+td { padding: 9px 12px; color: var(--text); vertical-align: middle; white-space: nowrap; }
+
+/* テーブル内 text 入力 */
+td input[type="text"] {
+  font-size: 13px; border: none; background: transparent;
+  color: var(--text); font-family: var(--font-sans); width: 100%;
+}
+td input[type="text"]:focus {
+  outline: none; background: var(--surface2); border-radius: 4px; padding: 2px 6px;
+}
+
+/* テーブル内 number 入力 */
+td input[type="number"] {
+  font-size: 14px; font-weight: 600;
+  border: 1px solid transparent; background: transparent;
+  color: #f0f4ff; font-family: var(--font-mono);
+  text-align: right; width: 64px; padding: 4px 6px;
+  border-radius: 6px; cursor: text;
+  -moz-appearance: textfield;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+td input[type="number"]::-webkit-inner-spin-button,
+td input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+td input[type="number"]:hover {
+  border-color: var(--border); background: var(--surface2);
+}
+td input[type="number"]:focus {
+  outline: none; background: var(--surface2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(107,163,255,0.2);
+}
+
+/* テーブル内 date 入力 */
+td input[type="date"] {
+  width: 118px; font-size: 12px; color: var(--muted);
+  border: none; background: transparent; font-family: var(--font-sans);
+}
+td input[type="date"]:focus { outline: none; }
+
+/* テーブル内 select */
+td select {
+  font-size: 12px; border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px;
+  background: var(--surface2);
+  color: var(--text); font-family: var(--font-sans);
+  cursor: pointer; transition: border-color .15s;
+}
+td select:focus { outline: none; border-color: var(--accent); }
+
+.period-cell { display: flex; align-items: center; }
+.num-cell { text-align: right; font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: #dce8ff; }
+.rate-cell { text-align: right; font-weight: 700; font-family: var(--font-mono); font-size: 14px; }
+.auto-cell { text-align: right; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+/* バッジ */
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; white-space: nowrap; }
+.badge-blue  { background: rgba(79,142,247,0.15); color: var(--accent); }
+.badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+.badge-amber { background: rgba(251,191,36,0.15); color: var(--yellow); }
+.badge-red   { background: rgba(248,113,113,0.15); color: var(--red); }
+.badge-gray  { background: var(--surface2); color: var(--muted); }
+
+/* メモエリア・4枠グリッド */
+.note-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+.note-item { display: flex; flex-direction: column; gap: 6px; }
+.note-item-label {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  display: flex; align-items: center; gap: 5px;
+  letter-spacing: 0.4px;
+}
+.note-item-label input[type="text"] {
+  font-size: 12px; font-weight: 600; color: #c8d4f0;
+  border: none; background: transparent;
+  font-family: var(--font-sans); padding: 0; width: 100%; cursor: text;
+}
+.note-item-label input[type="text"]:focus {
+  outline: none; background: var(--surface2); border-radius: 4px; padding: 1px 6px;
+}
+.note-item-label input[type="text"]::placeholder { color: var(--muted); font-weight: 400; }
+.note-area {
+  font-size: 13px; color: #e8f0ff;
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  resize: vertical; width: 100%; min-height: 80px;
+  background: var(--surface); font-family: var(--font-sans); line-height: 1.6;
+  transition: border-color .15s, box-shadow .15s;
+}
+.note-area:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(107,163,255,0.15); }
+.note-area::placeholder { color: var(--muted); }
+
+/* ── モーダル ── */
+.modal-backdrop {
+  display: none;
+  position: absolute; inset: 0;
+  min-height: 100vh;
+  background: rgba(0,0,0,0.65);
+  z-index: 200;
+  align-items: flex-start; justify-content: center;
+  padding-top: 80px;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px 28px;
+  width: 360px; max-width: calc(100vw - 32px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  display: flex; flex-direction: column; gap: 14px;
+  color: var(--text);
+}
+.modal-title {
+  font-size: 15px; font-weight: 700; color: var(--text);
+  display: flex; align-items: center; gap: 6px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.modal-field { display: flex; flex-direction: column; gap: 5px; }
+.modal-field label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.modal-field input,
+.modal-field select {
+  font-size: 13px; padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text); font-family: var(--font-sans);
+  width: 100%; transition: border-color .15s;
+}
+.modal-field input:focus,
+.modal-field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,142,247,0.15);
+}
+.modal-field input::placeholder { color: var(--muted); }
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions {
+  display: flex; gap: 8px; justify-content: flex-end;
+  padding-top: 10px; border-top: 1px solid var(--border); margin-top: 2px;
+}
+.modal-actions button {
+  font-size: 13px; padding: 8px 16px;
+  border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text);
+}
+.modal-actions button:hover { background: var(--border); }
+.modal-actions button.modal-primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.modal-actions button.modal-primary:hover { background: #3a7ae0; }
+
+/* 全体メモ */
+.global-note-wrap { margin-top: 1.5rem; }
+.global-note-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+
+/* ── レスポンシブ ── */
+
+/* タブレット（〜1024px） */
+@media (max-width: 1024px) {
+  .wrap { padding: 1.25rem 1.5rem 3rem; }
+  .charts { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .metric-value { font-size: 24px; }
+  .table-scroll { max-height: 420px; }
+  #companyNameInput { width: 160px; }
+}
+
+/* スマートフォン（〜640px） */
+@media (max-width: 640px) {
+  .wrap { padding: 1rem 0.75rem 3rem; }
+
+  /* ヘッダー縦積み */
+  .header { flex-direction: column; gap: 12px; }
+  .btn-group { width: 100%; }
+  .btn-group button { flex: 1; justify-content: center; font-size: 12px; padding: 8px 8px; }
+  #companyNameInput { width: 100%; }
+  .main-title { font-size: 16px; }
+
+  /* 期間バー縦積み */
+  .period-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .period-bar-display { margin-left: 0; }
+
+  /* メトリクス2列 */
+  .metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric { padding: 10px 12px; }
+  .metric-value { font-size: 22px; }
+  .metric-label { font-size: 10px; }
+  .metric-sub { font-size: 10px; }
+
+  /* チャート1列 */
+  .charts { grid-template-columns: 1fr; gap: 10px; }
+
+  /* テーブルスクロール */
+  .table-scroll { max-height: 360px; }
+
+  /* 一括削除バー */
+  .bulk-bar { flex-wrap: wrap; gap: 8px; }
+  .bulk-bar-count { width: 100%; }
+
+  /* セクションヘッダー */
+  .section-header { flex-wrap: wrap; gap: 6px; }
+
+  /* メモグリッド1列 */
+  .note-grid { grid-template-columns: 1fr; }
+
+  /* モーダル */
+  .modal-backdrop { padding-top: 40px; }
+  .modal-box { padding: 20px 16px; }
+  .modal-grid { grid-template-columns: 1fr; }
+
+  /* ログイン画面 */
+  .login-box { padding: 36px 24px; }
+  .login-title { font-size: 20px; }
+}
+
+/* チェックボックス */
+td input[type="checkbox"], thead input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: var(--accent);
+  cursor: pointer; flex-shrink: 0;
+}
+thead th.cb-col { width: 40px; text-align: center; padding: 10px 8px; }
+td.cb-col { text-align: center; padding: 8px; }
+tbody tr.selected-row { background: rgba(107,163,255,0.1); }
+
+/* 一括削除バー */
+.bulk-bar {
+  display: none; align-items: center; gap: 10px;
+  background: rgba(107,163,255,0.1);
+  border: 1px solid var(--accent);
+  border-radius: 8px; padding: 7px 14px;
+  font-size: 13px; color: var(--accent); font-weight: 600;
+  margin-top: 8px;
+}
+.bulk-bar.show { display: flex; }
+.bulk-bar-count { margin-right: auto; }
+.bulk-delete-btn {
+  font-size: 12px; padding: 5px 14px;
+  background: rgba(255,138,138,0.15); color: #ff9999;
+  border: 1px solid rgba(255,138,138,0.4); border-radius: 6px;
+  cursor: pointer; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: all .15s;
+}
+.bulk-delete-btn:hover { background: rgba(255,138,138,0.3); border-color: var(--red); color: var(--red); }
+.bulk-cancel-btn {
+  font-size: 12px; padding: 5px 12px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; transition: all .15s;
+}
+.bulk-cancel-btn:hover { background: var(--surface2); color: var(--text); }
+
+/* 自動保存トースト */
+.autosave-toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 12px; padding: 8px 14px;
+  border-radius: 8px; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none; z-index: 9999;
+}
+.autosave-toast.show { opacity: 1; transform: translateY(0); }
+</style>
+
+<div class="wrap" id="mainWrap" style="display:none">
+  <!-- ヘッダー -->
+  <div class="header">
+    <div class="title-block">
+      <div class="main-title">
+        <i class="ti ti-users" aria-hidden="true"></i>
+        <span id="titleText">RECRUIT LENS</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <i class="ti ti-building" aria-hidden="true" style="font-size:13px;color:var(--color-text-secondary)"></i>
+        <input id="companyNameInput" placeholder="社名を入力..."
+          oninput="updateCompanyName(this.value)"
+          style="display:block" />
+      </div>
+    </div>
+    <div class="btn-group">
+      <button onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> CSVエクスポート</button>
+      <button onclick="document.getElementById('importFile').click()"><i class="ti ti-upload" aria-hidden="true"></i> CSVインポート</button>
+      <input type="file" id="importFile" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)">
+      <button class="primary" onclick="openAddModal()"><i class="ti ti-plus" aria-hidden="true"></i> 媒体追加</button>
+    </div>
+  </div>
+
+  <!-- 総応募期間 -->
+  <div class="period-bar" id="periodBar">
+    <div class="period-bar-label">
+      <i class="ti ti-calendar-stats" aria-hidden="true"></i>
+      総応募期間
+    </div>
+    <div class="period-bar-inputs">
+      <input type="date" id="globalDateFrom" onchange="updateGlobalPeriod()" title="開始日" />
+      <span class="date-sep">〜</span>
+      <input type="date" id="globalDateTo" onchange="updateGlobalPeriod()" title="終了日" />
+      <button class="period-clear-btn" onclick="clearGlobalPeriod()" title="期間をクリア">
+        <i class="ti ti-x" aria-hidden="true"></i> クリア
+      </button>
+    </div>
+    <div class="period-bar-display" id="periodDisplay"></div>
+  </div>
+
+  <!-- メトリクス -->
+  <div class="metrics" id="metrics"></div>
+
+  <!-- チャート -->
+  <div class="charts">
+    <div class="chart-card">
+      <div class="chart-title">媒体別 応募〜内定 推移</div>
+      <div class="legend" id="legend1"></div>
+      <div style="position:relative;height:220px;"><canvas id="chart1"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">媒体別 内定率・面接率・辞退率</div>
+      <div class="legend" id="legend2"></div>
+      <div style="position:relative;height:220px;"><canvas id="chart2"></canvas></div>
+    </div>
+  </div>
+
+  <!-- テーブル -->
+  <div class="section-header">
+    <div class="section-label">媒体別 選考データ</div>
+    <span id="mediaCount" style="font-size:11px;color:var(--color-text-tertiary)"></span>
+  </div>
+  <!-- 一括削除バー -->
+  <div class="bulk-bar" id="bulkBar">
+    <span class="bulk-bar-count" id="bulkCount">0件選択中</span>
+    <button class="bulk-cancel-btn" onclick="clearSelection()">
+      <i class="ti ti-x" aria-hidden="true"></i> 選択解除
+    </button>
+    <button class="bulk-delete-btn" onclick="bulkDelete()">
+      <i class="ti ti-trash" aria-hidden="true"></i> 選択した媒体を削除
+    </button>
+  </div>
+  <div class="table-container">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="cb-col"><input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)" title="全選択" /></th>
+            <th style="min-width:100px">媒体名</th>
+            <th style="min-width:246px">応募期間</th>
+            <th style="min-width:90px">掲載状況</th>
+            <th class="num" style="min-width:64px">応募数</th>
+            <th class="num" style="min-width:64px">書類通過</th>
+            <th class="num" style="min-width:56px">面接</th>
+            <th class="num" style="min-width:56px">内定</th>
+            <th class="num" style="min-width:56px">入社</th>
+            <th class="num" style="min-width:56px">不採用</th>
+            <th class="num" style="min-width:72px">／辞退</th>
+            <th class="num" style="min-width:64px">内定率</th>
+            <th class="num" style="min-width:64px">入社率</th>
+            <th style="min-width:82px">評価</th>
+            <th style="min-width:160px">備考</th>
+            <th style="min-width:40px"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 全体メモ -->
+  <div class="global-note-wrap">
+    <div class="global-note-label">全体メモ・自由記入欄</div>
+    <div class="note-grid">
+      <div class="note-item">
+        <div class="note-item-label"><i class="ti ti-pencil" aria-hidden="true"></i>
+          <input type="text" id="noteLabel0" placeholder="メモタイトル①" oninput="scheduleAutosave(600)" />
+        </div>
+        <textarea class="note-area" id="globalNote0" placeholder="自由記入..." oninput="scheduleAutosave(600)"></textarea>
+      </div>
+      <div class="note-item">
+        <div class="note-item-label"><i class="ti ti-pencil" aria-hidden="true"></i>
+          <input type="text" id="noteLabel1" placeholder="メモタイトル②" oninput="scheduleAutosave(600)" />
+        </div>
+        <textarea class="note-area" id="globalNote1" placeholder="自由記入..." oninput="scheduleAutosave(600)"></textarea>
+      </div>
+      <div class="note-item">
+        <div class="note-item-label"><i class="ti ti-pencil" aria-hidden="true"></i>
+          <input type="text" id="noteLabel2" placeholder="メモタイトル③" oninput="scheduleAutosave(600)" />
+        </div>
+        <textarea class="note-area" id="globalNote2" placeholder="自由記入..." oninput="scheduleAutosave(600)"></textarea>
+      </div>
+      <div class="note-item">
+        <div class="note-item-label"><i class="ti ti-pencil" aria-hidden="true"></i>
+          <input type="text" id="noteLabel3" placeholder="メモタイトル④" oninput="scheduleAutosave(600)" />
+        </div>
+        <textarea class="note-area" id="globalNote3" placeholder="自由記入..." oninput="scheduleAutosave(600)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自動保存トースト -->
+  <div class="autosave-toast" id="autosaveToast">
+    <i class="ti ti-device-floppy" aria-hidden="true"></i>
+    <span id="autosaveMsg">自動保存しました</span>
+  </div>
+
+  <!-- 媒体追加モーダル（.wrap の中に置いてabsoluteで表示） -->
+  <div class="modal-backdrop" id="addModal" onclick="if(event.target===this)closeAddModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-title">
+        <i class="ti ti-circle-plus" aria-hidden="true" style="color:#185FA5"></i>
+        媒体を追加
+      </div>
+
+      <div class="modal-field">
+        <label>媒体名 <span style="color:#A32D2D">*</span></label>
+        <input id="newMedia" type="text" placeholder="例：doda、マイナビ転職、Indeed..."
+          />
+      </div>
+
+      <div class="modal-field">
+        <label>掲載状況</label>
+        <select id="newPubStatus">
+          <option value="active">掲載中</option>
+          <option value="paused">一時停止</option>
+          <option value="ended">終了</option>
+        </select>
+      </div>
+
+      <div class="modal-grid">
+        <div class="modal-field">
+          <label>開始日</label>
+          <input type="date" id="newDateFrom" />
+        </div>
+        <div class="modal-field">
+          <label>終了日</label>
+          <input type="date" id="newDateTo" />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button onclick="closeAddModal()">キャンセル</button>
+        <button class="modal-primary" onclick="confirmAddRow()">
+          <i class="ti ti-check" aria-hidden="true"></i> 追加する
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let companyName = '';
+let data = [];
+let nextId = 1;
+const today = new Date().toISOString().slice(0, 10);
+
+const STORAGE_KEY = 'saiyouDashboard_v51';
+
+const PUB_STATUS_OPTIONS = [
+  { value: 'active', label: '掲載中',   cls: 'badge-green' },
+  { value: 'paused', label: '一時停止', cls: 'badge-amber' },
+  { value: 'ended',  label: '終了',     cls: 'badge-gray'  },
+];
+const EVAL_OPTIONS = [
+  { value: 'great',  label: '優良',   cls: 'badge-green' },
+  { value: 'good',   label: '良好',   cls: 'badge-blue'  },
+  { value: 'normal', label: '普通',   cls: 'badge-amber' },
+  { value: 'poor',   label: '要改善', cls: 'badge-red'   },
+  { value: 'auto',   label: '自動',   cls: 'badge-gray'  },
+];
+
+const CSV_HEADERS = ['媒体名','応募開始日','応募終了日','掲載状況','応募数','書類通過','面接実施','内定','入社','不採用','／辞退','内定率','入社率','評価','備考'];
+const CSV_KEYS    = ['media','dateFrom','dateTo','pubStatus','applied','docPass','interview','offer','joined','notHired','decline','offerRate','joinRate','evalOverride','note'];
+
+/* ── ユーティリティ ── */
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function csvEscape(v) {
+  const s = String(v ?? '');
+  return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function calcRow(r) {
+  return {
+    ...r,
+    offerRate: r.applied > 0 ? ((r.offer         / r.applied) * 100).toFixed(1) : '0.0',
+    joinRate:  r.applied > 0 ? (((r.joined || 0) / r.applied) * 100).toFixed(1) : '0.0',
+  };
+}
+function autoEval(r) {
+  const rate = r.applied > 0 ? r.offer / r.applied : 0;
+  if (rate >= 0.15) return 'great';
+  if (rate >= 0.08) return 'good';
+  if (rate >= 0.03) return 'normal';
+  return 'poor';
+}
+function resolvedEval(r) {
+  return (!r.evalOverride || r.evalOverride === 'auto') ? autoEval(r) : r.evalOverride;
+}
+
+/* ── 自動保存 ── */
+let _autosaveTimer = null;
+let _toastTimer = null;
+
+function saveToStorage() {
+  try {
+    const notes = [0,1,2,3].map(i => ({
+      label: document.getElementById('noteLabel' + i)?.value ?? '',
+      text:  document.getElementById('globalNote' + i)?.value ?? '',
+    }));
+    const payload = {
+      companyName,
+      notes,
+      globalPeriodFrom,
+      globalPeriodTo,
+      data,
+      nextId,
+      savedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    showToast('自動保存しました');
+  } catch(e) {
+    showToast('保存に失敗しました', true);
+  }
+}
+
+function scheduleAutosave(delay = 1200) {
+  if (_autosaveTimer) clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(saveToStorage, delay);
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const payload = JSON.parse(raw);
+    data             = payload.data             ?? [];
+    nextId           = payload.nextId           ?? (data.length + 1);
+    companyName      = payload.companyName      ?? '';
+    globalPeriodFrom = payload.globalPeriodFrom ?? '';
+    globalPeriodTo   = payload.globalPeriodTo   ?? '';
+    // 4枠メモ復元（旧フォーマット互換：payload.note → 枠0に入れる）
+    const notes = payload.notes ?? [];
+    [0,1,2,3].forEach(i => {
+      const lEl = document.getElementById('noteLabel' + i);
+      const tEl = document.getElementById('globalNote' + i);
+      if (lEl) lEl.value = notes[i]?.label ?? '';
+      if (tEl) tEl.value = notes[i]?.text  ?? (i === 0 ? (payload.note ?? '') : '');
+    });
+    // 入力欄に反映
+    const compInp = document.getElementById('companyNameInput');
+    if (compInp) compInp.value = companyName;
+    const fromEl = document.getElementById('globalDateFrom');
+    const toEl   = document.getElementById('globalDateTo');
+    if (fromEl) fromEl.value = globalPeriodFrom;
+    if (toEl)   toEl.value   = globalPeriodTo;
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+function showToast(msg, isError = false) {
+  const toast = document.getElementById('autosaveToast');
+  const msgEl = document.getElementById('autosaveMsg');
+  if (!toast || !msgEl) return;
+  msgEl.textContent = msg;
+  toast.style.background = isError ? '#A32D2D' : '#1a1f2e';
+  toast.classList.add('show');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+/* ── フィールド更新 ── */
+function updateField(id, field, val, rerender = true) {
+  const row = data.find(r => r.id === id);
+  if (!row) return;
+  row[field] = val;
+  scheduleAutosave();
+  if (rerender) renderTable();
+}
+
+// number入力: inputでdataだけ更新（再レンダリングなし）→ blurで再レンダリング
+function numInput(id, field, val) {
+  updateField(id, field, isNaN(+val) ? 0 : +val, false);
+}
+function numBlur(id) {
+  renderTable();
+  scheduleAutosave(300);
+}
+
+/* ── テーブル描画 ── */
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  data.forEach(row => {
+    const r = calcRow(row);
+    const ev = resolvedEval(r);
+    const rateNum = parseFloat(r.offerRate);
+    const rateColor = rateNum >= 15 ? '#34d399' : rateNum >= 8 ? '#4f8ef7' : rateNum >= 3 ? '#fbbf24' : '#f87171';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="cb-col"><input type="checkbox" class="row-check" data-id="${r.id}" onchange="onRowCheck()" /></td>
+      <td><input type="text" value="${escHtml(r.media)}"
+        onchange="updateField(${r.id},'media',this.value)"
+        style="min-width:90px" /></td>
+      <td><div class="period-cell">
+        <input type="date" value="${r.dateFrom}"
+          onchange="updateField(${r.id},'dateFrom',this.value)" title="開始日" />
+        <span class="date-sep">〜</span>
+        <input type="date" value="${r.dateTo}"
+          onchange="updateField(${r.id},'dateTo',this.value)" title="終了日" />
+      </div></td>
+      <td>
+        <select onchange="updateField(${r.id},'pubStatus',this.value)">
+          ${PUB_STATUS_OPTIONS.map(o=>`<option value="${o.value}"${r.pubStatus===o.value?' selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </td>
+      <td class="num-cell"><input type="number" value="${r.applied}" min="0"
+        oninput="numInput(${r.id},'applied',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.docPass}" min="0"
+        oninput="numInput(${r.id},'docPass',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.interview}" min="0"
+        oninput="numInput(${r.id},'interview',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.offer}" min="0"
+        oninput="numInput(${r.id},'offer',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.joined || 0}" min="0"
+        oninput="numInput(${r.id},'joined',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.notHired || 0}" min="0"
+        oninput="numInput(${r.id},'notHired',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="num-cell"><input type="number" value="${r.decline || 0}" min="0"
+        oninput="numInput(${r.id},'decline',this.value)"
+        onblur="numBlur(${r.id})"
+        onclick="this.select()"
+        onwheel="event.preventDefault()" /></td>
+      <td class="rate-cell" style="color:${rateColor}">${r.offerRate}%</td>
+      <td class="rate-cell" style="color:${parseFloat(r.joinRate)>=10?'#4eeaaa':parseFloat(r.joinRate)>=5?'#6ba3ff':parseFloat(r.joinRate)>=2?'#ffd060':'#ff8a8a'}">${r.joinRate}%</td>
+      <td>
+        <select onchange="updateField(${r.id},'evalOverride',this.value)">
+          ${EVAL_OPTIONS.map(o=>`<option value="${o.value}"${(r.evalOverride||'auto')===o.value?' selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" value="${escHtml(r.note)}"
+        onchange="updateField(${r.id},'note',this.value)"
+        style="min-width:150px;width:150px" placeholder="備考..." /></td>
+      <td><button class="danger" onclick="deleteRow(${r.id})" title="削除">
+        <i class="ti ti-trash" aria-hidden="true"></i>
+      </button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('mediaCount').textContent = data.length + ' 媒体';
+  renderMetrics();
+  renderCharts();
+}
+
+function deleteRow(id) {
+  if (!confirm('この媒体を削除しますか？')) return;
+  data = data.filter(r => r.id !== id);
+  scheduleAutosave(300);
+  renderTable();
+}
+
+/* ── チェックボックス一括削除 ── */
+function getCheckedIds() {
+  return [...document.querySelectorAll('.row-check:checked')].map(c => +c.dataset.id);
+}
+function onRowCheck() {
+  const ids = getCheckedIds();
+  const bar = document.getElementById('bulkBar');
+  const cnt = document.getElementById('bulkCount');
+  if (ids.length > 0) {
+    bar.classList.add('show');
+    cnt.textContent = ids.length + '件選択中';
+  } else {
+    bar.classList.remove('show');
+  }
+  // チェック行をハイライト
+  document.querySelectorAll('.row-check').forEach(c => {
+    c.closest('tr').classList.toggle('selected-row', c.checked);
+  });
+  // 全選択チェックの状態を同期
+  const all = document.querySelectorAll('.row-check');
+  const allChk = document.getElementById('checkAll');
+  if (allChk) allChk.checked = all.length > 0 && ids.length === all.length;
+}
+function toggleCheckAll(el) {
+  document.querySelectorAll('.row-check').forEach(c => { c.checked = el.checked; });
+  onRowCheck();
+}
+function clearSelection() {
+  document.querySelectorAll('.row-check').forEach(c => { c.checked = false; });
+  const allChk = document.getElementById('checkAll');
+  if (allChk) allChk.checked = false;
+  document.getElementById('bulkBar').classList.remove('show');
+  document.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('selected-row'));
+}
+function bulkDelete() {
+  const ids = getCheckedIds();
+  if (!ids.length) return;
+  if (!confirm(ids.length + '件の媒体を削除しますか？')) return;
+  data = data.filter(r => !ids.includes(r.id));
+  scheduleAutosave(300);
+  renderTable();
+}
+
+/* ── モーダル ── */
+function openAddModal() {
+  const wrap = document.getElementById('mainWrap');
+  wrap.style.minHeight = (wrap.scrollHeight + 200) + 'px';
+
+  document.getElementById('newMedia').value = '';
+  document.getElementById('newDateFrom').value = today;
+  document.getElementById('newDateTo').value = '';
+  document.getElementById('newPubStatus').value = 'active';
+  document.getElementById('addModal').classList.add('open');
+  setTimeout(() => document.getElementById('newMedia').focus(), 60);
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  document.getElementById('mainWrap').style.minHeight = '';
+}
+
+function confirmAddRow() {
+  const name = document.getElementById('newMedia').value.trim();
+  if (!name) {
+    document.getElementById('newMedia').style.borderColor = '#A32D2D';
+    document.getElementById('newMedia').focus();
+    return;
+  }
+  document.getElementById('newMedia').style.borderColor = '';
+  data.push({
+    id:          nextId++,
+    media:       name,
+    dateFrom:    document.getElementById('newDateFrom').value,
+    dateTo:      document.getElementById('newDateTo').value,
+    pubStatus:   document.getElementById('newPubStatus').value,
+    applied: 0, docPass: 0, interview: 0, offer: 0, joined: 0, notHired: 0, decline: 0,
+    evalOverride: 'auto',
+    note: '',
+  });
+  closeAddModal();
+  scheduleAutosave(300);
+  renderTable();
+}
+
+/* ── メトリクス ── */
+function renderMetrics() {
+  const tot = k => data.reduce((s, r) => s + r[k], 0);
+  const totApplied   = tot('applied');
+  const totOffer     = tot('offer');
+  const totInterview = tot('interview');
+  const totDecline   = data.reduce((s,r) => s + (r.decline  || 0), 0);
+  const totRejected  = data.reduce((s,r) => s + (r.notHired || 0), 0);
+  const active       = data.filter(r => r.pubStatus === 'active').length;
+  const offerRate    = totApplied > 0 ? ((totOffer / totApplied) * 100).toFixed(1) : '0.0';
+  const ivRate       = totApplied > 0 ? ((totInterview / totApplied) * 100).toFixed(1) : '0.0';
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">総応募数</div><div class="metric-value">${totApplied.toLocaleString()}</div><div class="metric-sub">全${data.length}媒体合計</div></div>
+    <div class="metric"><div class="metric-label">面接実施</div><div class="metric-value">${totInterview.toLocaleString()}</div><div class="metric-sub">面接率 ${ivRate}%</div></div>
+    <div class="metric"><div class="metric-label">内定数</div><div class="metric-value">${totOffer.toLocaleString()}</div><div class="metric-sub">内定率 ${offerRate}%</div></div>
+    <div class="metric"><div class="metric-label">不採用</div><div class="metric-value">${totRejected.toLocaleString()}</div><div class="metric-sub">うち辞退 ${totDecline.toLocaleString()}名</div></div>
+    <div class="metric"><div class="metric-label">掲載中</div><div class="metric-value">${active}</div><div class="metric-sub">全${data.length}媒体中</div></div>
+  `;
+}
+
+/* ── チャート ── */
+let chart1Inst = null, chart2Inst = null;
+function renderCharts() {
+  const labels = data.map(r => r.media);
+  document.getElementById('legend1').innerHTML =
+    [['#185FA5','応募数'],['#1D9E75','書類通過'],['#BA7517','面接'],['#639922','内定']]
+    .map(([c,t]) => `<span><span class="leg-box" style="background:${c}"></span>${t}</span>`).join('');
+  if (chart1Inst) chart1Inst.destroy();
+  chart1Inst = new Chart(document.getElementById('chart1'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'応募数',   data: data.map(r=>r.applied),   backgroundColor:'rgba(79,142,247,0.35)', borderColor:'#4f8ef7', borderWidth:1.5, borderRadius:3 },
+      { label:'書類通過', data: data.map(r=>r.docPass),   backgroundColor:'rgba(45,212,191,0.35)', borderColor:'#2dd4bf', borderWidth:1.5, borderRadius:3 },
+      { label:'面接',     data: data.map(r=>r.interview), backgroundColor:'rgba(251,191,36,0.35)', borderColor:'#fbbf24', borderWidth:1.5, borderRadius:3 },
+      { label:'内定',     data: data.map(r=>r.offer),     backgroundColor:'rgba(52,211,153,0.35)', borderColor:'#34d399', borderWidth:1.5, borderRadius:3 },
+    ]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#7986a8', font:{size:11} }, grid:{ color:'#2a3050' } },
+        y:{ ticks:{ color:'#7986a8', font:{size:11} }, grid:{ color:'#2a3050' } }
+      } },
+  });
+
+  document.getElementById('legend2').innerHTML =
+    [['#4f8ef7','内定率(%)'],['#34d399','面接率(%)'],['#ff8a8a','辞退率(%)']]
+    .map(([c,t]) => `<span><span class="leg-box" style="background:${c}"></span>${t}</span>`).join('');
+  const wrapH = Math.max(180, data.length * 38 + 40);
+  document.getElementById('chart2').parentElement.style.height = wrapH + 'px';
+  if (chart2Inst) chart2Inst.destroy();
+  chart2Inst = new Chart(document.getElementById('chart2'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'内定率(%)', data: data.map(r => r.applied > 0 ? +((r.offer/r.applied)*100).toFixed(1) : 0),                backgroundColor:'rgba(79,142,247,0.4)',  borderColor:'#4f8ef7', borderWidth:1.5, borderRadius:3 },
+      { label:'面接率(%)', data: data.map(r => r.applied > 0 ? +((r.interview/r.applied)*100).toFixed(1) : 0),            backgroundColor:'rgba(52,211,153,0.4)',  borderColor:'#34d399', borderWidth:1.5, borderRadius:3 },
+      { label:'辞退率(%)', data: data.map(r => r.applied > 0 ? +(((r.decline||0)/r.applied)*100).toFixed(1) : 0),         backgroundColor:'rgba(255,138,138,0.4)', borderColor:'#ff8a8a', borderWidth:1.5, borderRadius:3 },
+    ]},
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#7986a8', font:{size:11}, callback:v=>v+'%' }, max:100, grid:{ color:'#2a3050' } },
+        y:{ ticks:{ color:'#7986a8', font:{size:11} }, grid:{ display:false } }
+      } },
+  });
+}
+
+/* ── CSV ── */
+function exportCSV() {
+  const bom = '\uFEFF';
+  const meta = '# 社名,' + csvEscape(companyName) + '\n# メモ,' + csvEscape(document.getElementById('globalNote0')?.value ?? '') + '\n';
+  const header = CSV_HEADERS.map(csvEscape).join(',') + '\n';
+  const rows = data.map(r => CSV_KEYS.map(k => csvEscape(r[k])).join(',')).join('\n');
+  const blob = new Blob([bom + meta + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '採用管理_' + (companyName || '社名未設定') + '_' + today + '.csv';
+  a.click();
+}
+
+function parseCSVLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { result.push(cur); cur = ''; }
+      else cur += ch;
+    }
+  }
+  result.push(cur); return result;
+}
+
+function importCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const text = ev.target.result.replace(/^\uFEFF/, '');
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      let newCompany = '', newNote = '', dataLines = [];
+      for (const line of lines) {
+        if (line.startsWith('# 社名,')) { newCompany = parseCSVLine(line.slice(5))[0] || ''; continue; }
+        if (line.startsWith('# メモ,')) { newNote   = parseCSVLine(line.slice(5))[0] || ''; continue; }
+        if (line.startsWith('#')) continue;
+        dataLines.push(line);
+      }
+      if (dataLines.length < 2) { alert('データ行が見つかりません'); return; }
+      const headerRow = parseCSVLine(dataLines[0]);
+      const keyMap = {};
+      headerRow.forEach((h, i) => { const idx = CSV_HEADERS.indexOf(h.trim()); if (idx !== -1) keyMap[CSV_KEYS[idx]] = i; });
+      const imported = []; let id = 1;
+      for (const line of dataLines.slice(1)) {
+        if (!line.trim()) continue;
+        const cols = parseCSVLine(line);
+        const row = { id: id++ };
+        CSV_KEYS.forEach(k => { row[k] = keyMap[k] !== undefined ? (cols[keyMap[k]] ?? '') : ''; });
+        ['applied','docPass','interview','offer','joined','notHired','decline'].forEach(k => { row[k] = parseInt(row[k]) || 0; });
+        if (!row.pubStatus) row.pubStatus = 'active';
+        if (!row.evalOverride) row.evalOverride = 'auto';
+        imported.push(row);
+      }
+      if (!imported.length) { alert('有効なデータがありません'); return; }
+      data = imported; nextId = data.length + 1;
+      companyName = newCompany;
+      const imp0 = document.getElementById('globalNote0');
+      if (imp0) imp0.value = newNote;
+      updateTitle();
+      scheduleAutosave(300);
+      renderTable();
+      alert('インポートしました（' + data.length + '件）');
+    } catch(err) { alert('CSVの読み込みに失敗しました: ' + err.message); }
+  };
+  reader.readAsText(file, 'UTF-8');
+  e.target.value = '';
+}
+
+/* ── 社名（常時入力式） ── */
+function updateCompanyName(val) {
+  companyName = val.trim();
+  updateTitle();
+  scheduleAutosave();
+}
+
+function updateTitle() {
+  const titleEl = document.getElementById('titleText');
+  if (companyName) {
+    titleEl.innerHTML = `RECRUIT LENS <span class="company-tag">— ${escHtml(companyName)}</span>`;
+  } else {
+    titleEl.textContent = 'RECRUIT LENS';
+  }
+}
+
+/* ── 総応募期間 ── */
+let globalPeriodFrom = '';
+let globalPeriodTo   = '';
+
+function updateGlobalPeriod() {
+  globalPeriodFrom = document.getElementById('globalDateFrom').value;
+  globalPeriodTo   = document.getElementById('globalDateTo').value;
+  renderPeriodDisplay();
+  scheduleAutosave(300);
+}
+
+function clearGlobalPeriod() {
+  globalPeriodFrom = '';
+  globalPeriodTo   = '';
+  document.getElementById('globalDateFrom').value = '';
+  document.getElementById('globalDateTo').value   = '';
+  renderPeriodDisplay();
+  scheduleAutosave(300);
+}
+
+function renderPeriodDisplay() {
+  const el = document.getElementById('periodDisplay');
+  if (!el) return;
+  if (!globalPeriodFrom && !globalPeriodTo) {
+    el.textContent = '';
+    return;
+  }
+  const fmt = d => d ? d.replace(/-/g, '/') : '―';
+  let days = '';
+  if (globalPeriodFrom && globalPeriodTo) {
+    const diff = Math.round((new Date(globalPeriodTo) - new Date(globalPeriodFrom)) / 86400000);
+    if (!isNaN(diff) && diff >= 0) days = `（${diff}日間）`;
+  }
+  el.textContent = fmt(globalPeriodFrom) + ' 〜 ' + fmt(globalPeriodTo) + days;
+}
+
+function startEditCompany() {}   // 旧関数 互換維持（呼び出しなし）
+function finishEditCompany() {}
+function cancelEditCompany() {}
+
+/* ── 全体メモ 自動保存 ── */
+document.addEventListener('DOMContentLoaded', () => {
+  // 4枠メモはoninputでscheduleAutosaveを直接呼ぶため追加処理なし
+});
+
+/* ── ログイン認証 ── */
+// ▼ パスワードをここで変更できます
+const LOGIN_PASSWORD = 'admin';
+
+function tryLogin() {
+  const val = document.getElementById('pwInput').value;
+  if (val === LOGIN_PASSWORD) {
+    sessionStorage.setItem('auth', '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainWrap').style.display = 'block';
+    initApp();
+  } else {
+    const err = document.getElementById('loginError');
+    err.textContent = 'パスワードが正しくありません';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+    setTimeout(() => { err.textContent = ''; }, 2500);
+  }
+}
+
+function initApp() {
+  const restored = loadFromStorage();
+  updateTitle();
+  renderPeriodDisplay();
+  renderTable();
+  if (restored) setTimeout(() => showToast('前回のデータを復元しました'), 600);
+}
+
+// セッション中は再ログイン不要
+if (sessionStorage.getItem('auth') === '1') {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainWrap').style.display = 'block';
+  initApp();
+} else {
+  setTimeout(() => document.getElementById('pwInput')?.focus(), 100);
+}
+</script>
+
